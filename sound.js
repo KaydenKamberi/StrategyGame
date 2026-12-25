@@ -24,6 +24,8 @@ const SND=(()=>{
     battle(){for(let i=0;i<11;i++)hiss(i*.06+Math.random()*.02,2400,.05,.3,'bandpass',900,.9);boom(.28,.75);boom(.72,.9)},
     win(){brass(1.15,294,.16,.16);brass(1.34,392,.16,.16);brass(1.53,494,.5,.18)},
     lose(){brass(1.15,233,.28,.16);brass(1.48,175,.65,.17)},
+    alert(){tone(0,880,.12,.25,'triangle');tone(.14,660,.12,.25,'triangle');tone(.28,880,.3,.25,'triangle')},
+    spy(){[196,233,277,349].forEach((f,i)=>tone(i*.11,f,.22,.24,'triangle'))},
     far(){boom(.25,.26);boom(.75,.17);boom(1.05,.24)},
     war(){for(const t of [0,1.1]){tone(t,240,.75,.13,'sawtooth',520,.25);tone(t+.55,520,.5,.1,'sawtooth',250,.05)}tone(0,55,1.8,.3,'sine',48,.2)},
     peace(){[262,330,392,523].forEach((f,i)=>tone(i*.12,f,1,.13,'sine',f,.05))},
