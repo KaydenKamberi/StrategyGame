@@ -15,6 +15,7 @@
 | `index.html` | Page layout and styling |
 | `app.js` | Map drawing, touch controls, menus |
 | `engine.js` | Rules and AI. Country stats, unit costs, techs and focuses are the tables at the top |
+| `sound.js` | Sound effects, generated in the browser |
 | `map.js` | The 102 regions (generated) |
 | `sw.js`, `manifest.json` | Offline support and install |
 | `tools/simulate.js` | Runs AI-only games to check balance: `node tools/simulate.js` |

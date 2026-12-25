@@ -72,10 +72,10 @@ cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015
 function hit(x,y){const wx=(x-W/2)/cam.s+cam.x,wy=(y-H/2)/cam.s+cam.y;cx.setTransform(1,0,0,1,0,0);let i=paths.findIndex(p=>cx.isPointInPath(p,wx,wy));
   if(i<0){let b=18/cam.s;P.forEach((p,k)=>{const d=Math.hypot(p.x-wx,p.y-wy);if(d<b){b=d;i=k}})}return i}
 function tap(x,y){const i=hit(x,y);
-  if(!playing()){if(i>=0){choice=P[i].c;starts()}return}
+  if(!playing()){if(i>=0){choice=P[i].c;SND.play('select');starts()}return}
   if(i<0){close();return}
-  if(sel>=0&&i!==sel&&mineReady(sel)){const r=reach(G.me,sel);if(r.atk.includes(i)||r.move[i]){const u=ready(G.p[sel]);order={from:sel,to:i,atk:r.atk.includes(i),u};view='order';show();return}}
-  sel=i;order=null;view='prov';show()}
+  if(sel>=0&&i!==sel&&mineReady(sel)){const r=reach(G.me,sel);if(r.atk.includes(i)||r.move[i]){const u=ready(G.p[sel]);order={from:sel,to:i,atk:r.atk.includes(i),u};view='order';SND.play('select');show();return}}
+  sel=i;order=null;view='prov';SND.play('select');show()}
 
 // ---- Screens
 function close(){view=null;order=null;sel=-1;show()}
@@ -128,7 +128,7 @@ function show(keep){const s=$('sheet');s.hidden=!view;if(view){const y=s.scrollT
 function hud(){if(!G)return;const n=G.c[G.me],x=income(G.me);$('who').innerHTML=sw(G.me)+name(G.me);$('date').textContent=dateOf(G.t);
   $('res').innerHTML=[['Industry',n.ind,x.ind],['Arms',n.arms,x.net],['Men (10k)',n.man,x.man],['Politics',n.pp,x.pp]].map(([l,v,d])=>`<div><span>${l}</span>${f0(v)}<i class="${d<0?'neg':''}">${sg(d)}</i></div>`).join('');
   const last=G.log[G.log.length-1];$('tick').textContent=G.offer?`${name(G.offer)} offers peace. Tap to answer.`:last?last.text:'';
-  const t=$('top').offsetHeight,b=$('bot').offsetHeight;$('tick').style.top=$('mode').style.top=t+8+'px';$('sheet').style.bottom=b+'px';
+  const t=$('top').offsetHeight,b=$('bot').offsetHeight;$('tick').style.top=$('mode').style.top=t+8+'px';$('snd').style.top=t+60+'px';$('sheet').style.bottom=b+'px';
   const q=$('bot').children;q[1].classList.toggle('todo',!n.foc);q[2].classList.toggle('todo',!n.res)}
 function store(){try{localStorage.setItem(KEY,save())}catch(e){}}
 function kept(){try{return localStorage.getItem(KEY)}catch(e){return null}}
@@ -143,24 +143,30 @@ function starts(){const s=kept(),b=$('cont');b.hidden=true;if(s)try{const g=JSON
 function fixMenu(){cam.s=Math.max(W/MAP.w,.36*H/MAP.h);cam.x=MAP.w/2;cam.y=H/2/cam.s;draw()}
 
 const ACT={close,log(){view='log';show()},nation(){view='nation';show()},focus(){view='focus';show()},tech(){view='tech';show()},world(){view='world';show()},help(){view='help';show()},saves(){view='saves';show()},menu,
+sound(e){const v=SND.toggle();soundLabel();if(v)SND.play('done')},
 mode(){blocs=!blocs;$('mode').textContent=blocs?'Countries':'Alliances';draw()},
-end(){if(G.over&&!G.over.win){view='over';show();return}const at=G.log.length?G.log[G.log.length-1]:null;order=null;const was=G.over;endTurn();const fresh=G.log.slice(G.log.lastIndexOf(at)+1);store();
+end(){if(G.over&&!G.over.win){view='over';show();return}const at=G.log.length?G.log[G.log.length-1]:null;order=null;const was=G.over;endTurn();const fresh=G.log.slice(G.log.lastIndexOf(at)+1);store();turnSound(fresh,was);
   if(G.over&&!was)view='over';else if(G.offer||fresh.some(l=>l.who.includes(G.me)&&(l.kind==='war'||l.kind==='bad'||l.kind==='peace')))view='log';else if(view!=='prov')view=null;
   if(view!=='prov')sel=-1;show()},
 half(){const r=ready(G.p[order.from]);for(const u of UT)order.u[u]=Math.floor(r[u]/2);show(1)},whole(){order.u=ready(G.p[order.from]);show(1)},
-send(){const o=order,u={...o.u};order=null;if(o.atk){const before=G.log.length;const r=attack(G.me,o.from,o.to,u);note(r);if(r.win&&!G.over&&owned(G.me).length>=WIN)G.over={win:true,text:`${name(G.me)} dominates Europe with ${owned(G.me).length} regions.`};
-    sel=mineReady(o.from)?o.from:r.win?o.to:o.from;view=G.over?'over':'prov'}else{redeploy(o.from,o.to,u);sel=mineReady(o.from)?o.from:o.to;view='prov'}store();show()},
+send(){const o=order,u={...o.u};order=null;if(o.atk){const before=G.log.length;const r=attack(G.me,o.from,o.to,u);note(r);SND.play('battle');SND.play(r.win?'win':'lose');if(r.win&&!G.over&&owned(G.me).length>=WIN)G.over={win:true,text:`${name(G.me)} dominates Europe with ${owned(G.me).length} regions.`};
+    sel=mineReady(o.from)?o.from:r.win?o.to:o.from;view=G.over?'over':'prov'}else{SND.play('move');redeploy(o.from,o.to,u);sel=mineReady(o.from)?o.from:o.to;view='prov'}store();show()},
 call(){G.c[G.me].pp-=20;if(!callAllies(G.me))say('No ally answered your call.','bad',[G.me]);view='log';show()},leave(){G.c[G.me].pp-=30;leaveBloc(G.me);show()},
-'yes-peace'(){makePeace(G.offer,G.me);G.offer=null;store();show()},
+'yes-peace'(){SND.play('peace');makePeace(G.offer,G.me);G.offer=null;store();show()},
 copy(){const t=save();$('code').value=t;const m=$('msg');const ok=()=>m.textContent='Copied. Paste it somewhere safe, like Notes.',no=()=>{$('code').select();m.textContent='Select the text above and copy it.'};try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}},
 load(){try{load($('code').value.trim());store();enter()}catch(e){$('msg').textContent='That is not a working save code.'}},
 cont(){try{load(kept());enter()}catch(e){$('cont').hidden=true}},more(e){all=!all;e.textContent=all?'Show fewer':'Show every country';starts()},'m-real'(){mode='real';starts()},'m-free'(){mode='free';starts()},
 begin(){newGame(choice,{mode});store();enter(true)}};
-const PRE={t:u=>{train(G.me,sel,u);show(1)},b:k=>{build(G.me,sel,k);show(1)},o:u=>{order.u[u]=Math.max(0,order.u[u]-1);show(1)},p:u=>{order.u[u]=Math.min(ready(G.p[order.from])[u],order.u[u]+1);show(1)},
-f:f=>{setFocus(G.me,f);show(1)},r:k=>{research(G.me,k);show(1)},go:c=>{sel=home(c);view='prov';look(sel);show()},c:c=>{choice=c;starts()},
-pe:c=>{G.c[c].asked=G.t;if(!offerPeace(G.me,c))say(`${name(c)} refuses peace.`,'bad',[G.me,c]);view='log';show()},ju:c=>{justify(G.me,c);show()},su:c=>{view2=c;view='sure';show()},dw:c=>{if(!canDeclare(G.me,c))declareWar(G.me,c);view='log';show()},
-in:c=>{if(!invite(G.me,c))say(`${name(c)} turns down your alliance.`,'dip',[G.me,c]);view='log';show()},gb:c=>{for(const i of owned(G.me))if(P[i].c===c){const p=G.p[i];p.o=c;p.m={...p.u};G.c[G.me].pp=Math.min(200,G.c[G.me].pp+15)}say(`${name(G.me)} returns land to ${name(c)}.`,'dip',[G.me,c]);show()}};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,k=a.indexOf('-');if(ACT[a])ACT[a](b);else if(k>0&&PRE[a.slice(0,k)])PRE[a.slice(0,k)](a.slice(k+1));if(G&&playing()&&a!=='end')store()});
+const PRE={t:u=>{SND.play(train(G.me,sel,u)?'train':'no');show(1)},b:k=>{SND.play(build(G.me,sel,k)?'build':'no');show(1)},o:u=>{order.u[u]=Math.max(0,order.u[u]-1);show(1)},p:u=>{order.u[u]=Math.min(ready(G.p[order.from])[u],order.u[u]+1);show(1)},
+f:f=>{SND.play('set');setFocus(G.me,f);show(1)},r:k=>{SND.play('set');research(G.me,k);show(1)},go:c=>{sel=home(c);view='prov';look(sel);show()},c:c=>{choice=c;starts()},
+pe:c=>{G.c[c].asked=G.t;if(offerPeace(G.me,c))SND.play('peace');else SND.play('no'),say(`${name(c)} refuses peace.`,'bad',[G.me,c]);view='log';show()},ju:c=>{justify(G.me,c);show()},su:c=>{view2=c;view='sure';show()},dw:c=>{if(!canDeclare(G.me,c))declareWar(G.me,c),SND.play('war');view='log';show()},
+in:c=>{if(invite(G.me,c))SND.play('done');else SND.play('no'),say(`${name(c)} turns down your alliance.`,'dip',[G.me,c]);view='log';show()},gb:c=>{for(const i of owned(G.me))if(P[i].c===c){const p=G.p[i];p.o=c;p.m={...p.u};G.c[G.me].pp=Math.min(200,G.c[G.me].pp+15)}say(`${name(G.me)} returns land to ${name(c)}.`,'dip',[G.me,c]);show()}};
+const soundLabel=()=>$('snd').textContent=SND.on?'Sound on':'Sound off';soundLabel();
+// The turn's biggest event picks the sound, so ten things at once do not become noise
+function turnSound(fresh,was){SND.play('turn');const mine=k=>fresh.some(l=>l.who.includes(G.me)&&l.kind===k);
+  if(G.over&&!was)SND.play(G.over.win?'victory':'fall');else if(mine('war'))SND.play('war');else if(mine('bad')){SND.play('battle');SND.play('lose')}else if(mine('peace'))SND.play('peace');else if(mine('good'))SND.play('done');else if(enemies(G.me).length)SND.play('far')}
+const OWN=/^(end|send|sound|yes-peace|[tbfr]-(inf|arm|drn|civ|mil|fort|ind|log|[imd]\d)|(pe|dw|in)-)/;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,k=a.indexOf('-');if(!OWN.test(a))SND.play('tap');if(ACT[a])ACT[a](b);else if(k>0&&PRE[a.slice(0,k)])PRE[a.slice(0,k)](a.slice(k+1));if(G&&playing()&&a!=='end')store()});
 addEventListener('resize',()=>{size();playing()?hud():fixMenu()});document.fonts&&document.fonts.ready.then(draw);
 function boot(d){size();if(d&&d.save)try{load(d.save);enter();return}catch(e){}starts()}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>playing()?{save:save()}:{});hot?.ready?hot.ready(boot):boot(hot?.data||{});
